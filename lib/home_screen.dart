@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import './services/auth_service.dart';
+import 'models/user.dart';
 import 'screens/chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -60,12 +61,16 @@ class _HomeScreenState extends State<HomeScreen> {
             itemCount: users.length,
             itemBuilder: (context, index) {
               final userData = users[index].data() as Map<String, dynamic>;
-              final bool isOnline = (userData['isOnline'] as bool?) ?? false;
+              // Parse through UserModel so a field saved with the wrong
+              // type in Firestore falls back to a safe default instead of
+              // crashing the list on a cast. The document id is the
+              // user's uid (see AuthService.signUp).
+              final UserModel user =
+                  UserModel.fromMap(userData, users[index].id);
+              final bool isOnline = user.isOnline;
               final String userName =
-                  (userData['name'] as String?) ?? 'Unknown User';
-              // The document id is the user's uid (see AuthService.signUp).
-              final String receiverId =
-                  (userData['uid'] as String?) ?? users[index].id;
+                  user.name.isNotEmpty ? user.name : 'Unknown User';
+              final String receiverId = user.uid;
               return ListTile(
                 leading: CircleAvatar(
                   backgroundColor: isOnline ? Colors.green : Colors.grey,
