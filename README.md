@@ -47,9 +47,10 @@ user and start chatting.
 flutter test
 ```
 
-- `test/user_model_test.dart` — unit tests for `UserModel.fromMap` /
-  `toMap` (field mapping, safe defaults, round-trip). These run without
-  Firebase.
+- `test/user_model_test.dart` — 6 unit tests for `UserModel.fromMap` /
+  `toMap` (field mapping, safe defaults, wrong-typed fields falling back
+  instead of crashing, document uid winning over a stored `uid` field,
+  round-trip). These run without Firebase.
 - The old template counter widget test was removed: the app has no
   counter, and widget tests need Firebase mocks (not set up yet).
 
@@ -61,6 +62,18 @@ flutter test
   once and it works.
 
 ## Changelog
+
+### 2026-12-13
+
+- `UserModel.fromMap` no longer crashes on a `users` document whose
+  fields have the wrong type (e.g. a number typed into the Firestore
+  console): name/email/isOnline are type-checked and fall back to safe
+  defaults, text is trimmed, and the document id always wins over a
+  stored `uid` field.
+- The home screen user list now parses documents through `UserModel`
+  instead of its own `as String?` / `as bool?` casts, so one malformed
+  document cannot crash the whole list.
+- Tests: 4 → 6 (wrong-typed fields, document-uid-wins + trimming).
 
 ### 2026-11-22
 
