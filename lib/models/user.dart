@@ -19,18 +19,33 @@ class UserModel {
 
   /// Firestore returns [Timestamp] for date fields, while [toMap] stores
   /// [DateTime] — accept both so a map round-trips without a cast error.
+  /// Anything else (missing, null, a string from a hand-edited document)
+  /// falls back to now instead of crashing the user list.
   static DateTime _toDateTime(dynamic value) {
     if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
     return DateTime.now();
   }
 
+  /// A field saved with the wrong type (e.g. a number typed into the
+  /// Firestore console) must not crash parsing: `value as String?` would
+  /// throw on it, so check the type and fall back to empty text.
+  static String _toText(dynamic value) {
+    if (value is String) return value.trim();
+    return '';
+  }
+
+  static bool _toBool(dynamic value) => value is bool ? value : false;
+
+  /// [uid] is the document id and always wins over any `uid` field stored
+  /// inside the document, so a stale or wrong field cannot point a chat
+  /// at the wrong user.
   factory UserModel.fromMap(Map<String, dynamic> data, String uid) {
     return UserModel(
       uid: uid,
-      name: (data['name'] as String?) ?? '',
-      email: (data['email'] as String?) ?? '',
-      isOnline: (data['isOnline'] as bool?) ?? false,
+      name: _toText(data['name']),
+      email: _toText(data['email']),
+      isOnline: _toBool(data['isOnline']),
       lastSeen: _toDateTime(data['lastSeen']),
       createdAt: _toDateTime(data['createdAt']),
     );
