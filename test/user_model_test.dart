@@ -35,6 +35,39 @@ void main() {
       expect(user.lastSeen, isNotNull);
       expect(user.createdAt, isNotNull);
     });
+
+    test('wrong-typed fields fall back instead of crashing', () {
+      // A hand-edited Firestore document can hold any type; the old
+      // `as String?` / `as bool?` casts threw on values like these.
+      final user = UserModel.fromMap({
+        'name': 42,
+        'email': true,
+        'isOnline': 'yes',
+        'lastSeen': 'yesterday',
+        'createdAt': 1234567890,
+      }, 'uid-999');
+
+      expect(user.uid, 'uid-999');
+      expect(user.name, '');
+      expect(user.email, '');
+      expect(user.isOnline, isFalse);
+      expect(user.lastSeen, isNotNull);
+      expect(user.createdAt, isNotNull);
+    });
+
+    test('document uid wins over a stored uid field, name is trimmed', () {
+      final user = UserModel.fromMap({
+        'uid': 'someone-else',
+        'name': '  Awais  ',
+        'email': '  awais@example.com  ',
+        'isOnline': true,
+      }, 'uid-doc');
+
+      expect(user.uid, 'uid-doc');
+      expect(user.name, 'Awais');
+      expect(user.email, 'awais@example.com');
+      expect(user.isOnline, isTrue);
+    });
   });
 
   group('UserModel.toMap', () {
