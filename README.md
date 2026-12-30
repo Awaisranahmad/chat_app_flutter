@@ -47,6 +47,10 @@ user and start chatting.
 flutter test
 ```
 
+- `test/auth_presence_test.dart` — 3 source checks (sign up saves the
+  user online, no `print()` of user details in auth code, presence
+  updates cannot block login/logout). `AuthService` needs Firebase
+  mocks for real unit tests, which are not set up yet.
 - `test/user_model_test.dart` — 6 unit tests for `UserModel.fromMap` /
   `toMap` (field mapping, safe defaults, wrong-typed fields falling back
   instead of crashing, document uid winning over a stored `uid` field,
@@ -62,6 +66,19 @@ flutter test
   once and it works.
 
 ## Changelog
+
+### 2026-12-30
+
+- Sign up now saves `isOnline: true`: a brand-new user goes straight to
+  the home screen, so they no longer appear offline until their next
+  login.
+- Removed every `print()` from the auth service and login/signup
+  screens — they leaked the email, uid and full `User` object to the
+  device log, including in release builds.
+- Presence updates are best-effort: a Firestore failure while marking
+  the user online/offline can no longer fail a successful login or
+  block sign-out.
+- Tests: 6 → 9 (new `test/auth_presence_test.dart`).
 
 ### 2026-12-13
 
