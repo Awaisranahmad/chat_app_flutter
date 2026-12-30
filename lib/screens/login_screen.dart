@@ -31,31 +31,24 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      print('📤 Attempting login...');
-
       User? user = await _auth.login(
         _emailController.text.trim(),
         _passwordController.text.trim(),
       );
-
-      print('📥 Login result: $user');
 
       if (!mounted) return;
 
       setState(() => _isLoading = false);
 
       if (user != null) {
-        print('✅ Login successful! Navigating to HomeScreen...');
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
       } else {
-        print('❌ Login failed - user is null');
         setState(() => _errorMessage = 'Invalid email or password');
       }
     } catch (e) {
-      print('❌ Exception: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;

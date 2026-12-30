@@ -46,15 +46,11 @@ class _SignupScreenState extends State<SignupScreen> {
     });
 
     try {
-      print('📤 Attempting signup...');
-
       User? user = await _auth.signUp(
         _emailController.text.trim(),
         _passwordController.text.trim(),
         _nameController.text.trim(),
       );
-
-      print('📥 Signup result: $user');
 
       // Loading band karo
       if (mounted) {
@@ -62,7 +58,6 @@ class _SignupScreenState extends State<SignupScreen> {
       }
 
       if (user != null) {
-        print('✅ User created successfully! Navigating to home...');
         if (mounted) {
           // 🔥 DIRECT NAVIGATION WITH MATERIALPAGEROUTE
           Navigator.pushReplacement(
@@ -71,13 +66,11 @@ class _SignupScreenState extends State<SignupScreen> {
           );
         }
       } else {
-        print('❌ User is null');
         if (mounted) {
           setState(() => _errorMessage = 'Signup failed. Try again.');
         }
       }
     } catch (e) {
-      print('❌ Exception: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
