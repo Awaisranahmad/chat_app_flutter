@@ -11,28 +11,22 @@ class AuthService {
 
   Future<User?> signUp(String email, String password, String name) async {
     try {
-      print('🔹 SignUp: Creating user with email: $email');
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
-      print('🔹 SignUp: User created with UID: ${userCredential.user?.uid}');
 
-      print('🔹 SignUp: Saving user data to Firestore...');
       await _firestore.collection('users').doc(userCredential.user!.uid).set({
         'name': name,
         'email': email,
         'uid': userCredential.user!.uid,
-        'isOnline': false,
+        'isOnline': true,
         'lastSeen': DateTime.now(),
         'createdAt': DateTime.now(),
       });
-      print('🔹 SignUp: Firestore data saved successfully!');
 
       return userCredential.user;
-    } on FirebaseAuthException catch (e) {
-      print('🔴 FirebaseAuthException: ${e.code} - ${e.message}');
+    } on FirebaseAuthException {
       return null;
-    } catch (e) {
-      print('🔴 Unexpected error: $e');
+    } catch (_) {
       return null;
     }
   }
@@ -43,28 +37,35 @@ class AuthService {
         email: email,
         password: password,
       );
-      await _firestore.collection('users').doc(userCredential.user!.uid).update(
-        {'isOnline': true, 'lastSeen': DateTime.now()},
-      );
+      try {
+        await _firestore
+            .collection('users')
+            .doc(userCredential.user!.uid)
+            .update({'isOnline': true, 'lastSeen': DateTime.now()});
+      } catch (_) {
+        // Presence is best-effort: a Firestore hiccup (or a missing user
+        // document) must not turn a successful login into a failure.
+      }
       return userCredential.user;
-    } on FirebaseAuthException catch (e) {
-      print('Login error: ${e.message}');
+    } on FirebaseAuthException {
+      return null;
+    } catch (_) {
       return null;
     }
   }
 
   Future<void> logout() async {
-    try {
-      User? user = _auth.currentUser;
-      if (user != null) {
+    User? user = _auth.currentUser;
+    if (user != null) {
+      try {
         await _firestore.collection('users').doc(user.uid).update({
           'isOnline': false,
           'lastSeen': DateTime.now(),
         });
+      } catch (_) {
+        // Presence is best-effort: never let it block signing out.
       }
-      await _auth.signOut();
-    } catch (e) {
-      print('Logout error: $e');
     }
+    await _auth.signOut();
   }
 }
